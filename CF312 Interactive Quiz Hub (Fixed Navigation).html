@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CF312 Interactive Quiz — Data Visualization & Analytics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'system-ui', 'sans-serif'],
+            en: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+    }
+    .ltr-tech {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .option-card {
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .option-card:active {
+      transform: scale(0.992);
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    // =========================================================================
+    // CF312 QUESTION BANK DATA (12 Chapters x 8 Questions = 96 Questions)
+    // Source: CF312-Data-Visualization-Question-Bank-23e8fcce.pdf
+    // =========================================================================
+    const CHAPTERS = [
+      { id: 1, code: '01', titleEn: 'Introduction to Data Visualization and Analytics', titleAr: 'مقدمة في تصور البيانات والتحليلات' },
+      { id: 2, code: '02', titleEn: 'Data Types, Data Abstraction, and Visualization Tasks', titleAr: 'أنواع البيانات والتجريد ومهام التصور' },
+      { id: 3, code: '03', titleEn: 'Visual Perception and Graphical Encoding', titleAr: 'الإدراك البصري والترميز الرسومي' },
+      { id: 4, code: '04', titleEn: 'Categorical and Quantitative Data Visualization', titleAr: 'تصور البيانات الفئوية والكمية' },
+      { id: 5, code: '05', titleEn: 'Exploratory Data Analysis and Statistical Visualization', titleAr: 'التحليل الاستكشافي والتصور الإحصائي' },
+      { id: 6, code: '06', titleEn: 'Color, Layout, Design, and Visual Communication', titleAr: 'الألوان والتخطيط والتصميم والتواصل البصري' },
+      { id: 7, code: '07', titleEn: 'Multivariate Data Visualization', titleAr: 'تصور البيانات متعددة المتغيرات' },
+      { id: 8, code: '08', titleEn: 'Temporal and Time-Series Visualization', titleAr: 'تصور البيانات الزمنية والسلاسل الزمنية' },
+      { id: 9, code: '09', titleEn: 'Interactive Data Visualization', titleAr: 'تصور البيانات التفاعلي' },
+      { id: 10, code: '10', titleEn: 'Geospatial and Hierarchical Visualization', titleAr: 'التصور الجغرافي والهرمي' },
+      { id: 11, code: '11', titleEn: 'Dashboards, Storytelling, and Visual Analytics', titleAr: 'لوحات المعلومات والسرد والتحليلات البصرية' },
+      { id: 12, code: '12', titleEn: 'Big Data Visualization, Ethics, and Course Integration', titleAr: 'البيانات الضخمة والأخلاقيات وتكامل المقرر' },
+    ];
+
+    const QUESTIONS = [
+      // CHAPTER 01
+      { id: 'C1Q1', ch: 1, qNum: 1, q: 'Which purpose is mainly about discovering patterns not specified in advance?', opts: { a: 'Presentation', b: 'Confirmation', c: 'Exploration', d: 'Decoration' }, ans: 'c', exp: 'Exploration معناه إننا بنفتح البيانات ونبص عليها من غير فرضية جاهزة، فبنكتشف patterns أو clusters أو outliers محدش كان متوقعها. Presentation عرض لنتيجة اتأكدت خلاص؛ Confirmation اختبار فرضية موجودة أصلاً؛ Decoration مجرد تحسين شكلي ومش هدف تحليلي.' },
+      { id: 'C1Q2', ch: 1, qNum: 2, q: 'Which statement is most defensible?', opts: { a: 'A chart proves causation', b: 'A chart can reveal association without proving causation', c: 'Tables are always inferior', d: '3D is always clearer' }, ans: 'b', exp: 'الشكل البياني يقدر يوريك إن متغيرين بيتحركوا مع بعض (association)، لكن إثبات causation محتاج تصميم دراسة وتحكم في confounders. إثبات السببية بالرسم غلط؛ الجداول مش دايماً أقل؛ والـ 3D غالباً بيشوه الإدراك.' },
+      { id: 'C1Q3', ch: 1, qNum: 3, q: 'For category magnitude, which encoding is usually most direct?', opts: { a: 'Aligned position/length', b: '3D volume', c: 'Random hue', d: 'Animation' }, ans: 'a', exp: 'مقارنة الأطوال على محور واحد بنفس البداية (common baseline) أدق channel للمقارنة الكمية. الحجم المجسم تقديره صعب ومشوه؛ اللون العشوائي يفرق الفئات بس؛ والحركة بتشتت ومش مقياس دقيق.' },
+      { id: 'C1Q4', ch: 1, qNum: 4, q: 'A researcher wants to discover unknown clusters in a dataset. Which purpose is primary?', opts: { a: 'Presentation of a settled finding', b: 'Decoration', c: 'Exploration', d: 'Compliance reporting only' }, ans: 'c', exp: 'لما الهدف كشف clusters مش معروفة من غير فرضية ثابتة، ده exploration. عرض نتيجة معروفة عكس المطلوب؛ Decoration مش هدف علمي؛ وCompliance تقارير إلزامية فقط.' },
+      { id: 'C1Q5', ch: 1, qNum: 5, q: 'Which figure best compares four unordered regions by revenue?', opts: { a: 'A sorted bar chart with a shared zero baseline', b: 'A 3D pie with perspective', c: 'A connected line through region names', d: 'A map with region area as sales' }, ans: 'a', exp: 'Bar chart مرتب يبدأ من صفر بيدي أطوال متوازية على نفس الـ baseline فالمقارنة دقيقة. 3D pie بيشوه المنظور؛ Connected line بيوحي بتتابع زمني غلط؛ ومساحة الخريطة بتخلط الجغرافيا بالمبيعات.' },
+      { id: 'C1Q6', ch: 1, qNum: 6, q: 'A plot shows that two variables rise together. Which conclusion is supported?', opts: { a: 'An observed association in the sample', b: 'Proof the trend will persist', c: 'A proven causal effect of one on the other', d: 'Evidence that confounding is impossible' }, ans: 'a', exp: 'اللي شفناه association في العينة فقط. تعميم الاستمرار في المستقبل غير مضمون؛ السببية محتاجة تصميم دراسة؛ وconfounding ممكن جداً يكون السبب.' },
+      { id: 'C1Q7', ch: 1, qNum: 7, q: 'Why show a table next to a chart?', opts: { a: 'A table guarantees correct inference', b: 'Tables support exact lookup while charts show patterns', c: 'A chart always makes numbers exact', d: 'Charts and tables can never coexist' }, ans: 'b', exp: 'الجدول بيدي القيم الدقيقة للـ lookup والرسم بيوري الـ pattern بسرعة. الجدول لا يضمن استنتاج صحيح؛ الرسم تقريبي؛ والاتنين مكملين لبعض.' },
+      { id: 'C1Q8', ch: 1, qNum: 8, q: 'What should precede choosing a chart type?', opts: { a: 'State the analytic question and data types', b: 'Remove all missing values automatically', c: 'Pick a 3D rendering package', d: 'Choose favorite colors' }, ans: 'a', exp: 'Task-first design يبدأ بتحديد السؤال التحليلي وأنواع البيانات ثم اختيار الـ encoding. حذف القيم الناقصة قرار تنضيف؛ اختيار أداة أو لون تفاصيل لاحقة.' },
+
+      // CHAPTER 02
+      { id: 'C2Q1', ch: 2, qNum: 1, q: 'A student ID stored as a number is usually what analytical type?', opts: { a: 'Identifier', b: 'Quantitative measure', c: 'Continuous measure', d: 'Ratio scale' }, ans: 'a', exp: 'الـ ID اسم يعرّف كيان والفرق بين رقمين ملوش معنى قياسي فمينفعش نجمعه أو نطرحه. مش quantitative ولا continuous ولا ratio scale.' },
+      { id: 'C2Q2', ch: 2, qNum: 2, q: 'Which task should be stated before choosing a chart?', opts: { a: 'Compare/rank/find/summarize', b: 'Pick a favorite color', c: 'Choose software', d: 'Add animation' }, ans: 'a', exp: 'الرسم بيتصمم حسب الفعل التحليلي (compare, rank, find, summarize). الألوان والسوفتوير والحركة أدوات وتفاصيل مش task.' },
+      { id: 'C2Q3', ch: 2, qNum: 3, q: 'Which attribute has identity plus order?', opts: { a: 'Nominal', b: 'Ordinal', c: 'Identifier', d: 'Binary only' }, ans: 'b', exp: 'Ordinal فيه identity + ترتيب زي Low/Medium/High. Nominal هوية بس؛ Identifier تعريف كيان؛ وBinary فئتين مش شرط مرتبتين.' },
+      { id: 'C2Q4', ch: 2, qNum: 4, q: 'A student ID is stored as an integer. How should it ordinarily be treated?', opts: { a: 'A continuous numerical variable', b: 'An ordinal rating', c: 'A ratio-scale physical quantity', d: 'An identifier, not a quantitative measurement' }, ans: 'd', exp: 'نتعامل معاه كـ identifier مش قياس كمي لأن حساب متوسط الـ IDs ملوش معنى. مش continuous ولا ordinal ولا ratio.' },
+      { id: 'C2Q5', ch: 2, qNum: 5, q: 'Which data type describes ratings Low, Medium, High?', opts: { a: 'Ordinal categorical', b: 'Continuous physical measurement', c: 'Purely spatial coordinates', d: 'Nominal without order' }, ans: 'a', exp: 'تقييمات Low, Medium, High فئات مرتبة (Ordinal categorical) بمسافات غير محددة بالضرورة. مش قياس فيزيائي ولا إحداثيات ولا nominal غير مرتب.' },
+      { id: 'C2Q6', ch: 2, qNum: 6, q: 'A dataset records city-to-city routes. What structure should be considered?', opts: { a: 'One unordered label per edge with no topology', b: 'Only independent scalar measurements', c: 'A histogram by definition', d: 'A network with nodes and links' }, ans: 'd', exp: 'الطرق بين المدن بتمثل network (مدن = nodes، طرق = links). بدون topology بيضيع جوهر العلاقة؛ مش scalars مستقلة ولا histogram.' },
+      { id: 'C2Q7', ch: 2, qNum: 7, q: 'Before plotting averages of product prices, what should be checked?', opts: { a: 'Units, missing values, and which observations are aggregated', b: 'Whether every number can be summed without interpretation', c: 'Whether categorical identifiers are divided by two', d: 'The chart background color only' }, ans: 'a', exp: 'لازم نفحص الوحدات والـ missing values وأي ملاحظات داخلة في المتوسط. جمع كل الأرقام أو قسمة IDs غلط؛ لون الخلفية تفصيلة شكل.' },
+      { id: 'C2Q8', ch: 2, qNum: 8, q: 'Which task wording is sufficiently specific for chart design?', opts: { a: 'Draw every column in one graphic', b: 'Make the chart interesting', c: 'Use green bars everywhere', d: 'Rank regions by total monthly revenue' }, ans: 'd', exp: 'صياغة Rank regions by total monthly revenue تحدد الفعل والمقياس والتجميع والفترة. باقي الخيارات عامة أو أسلوب تنفيذ.' },
+
+      // CHAPTER 03
+      { id: 'C3Q1', ch: 3, qNum: 1, q: 'Which channel usually supports the most precise quantitative comparison?', opts: { a: 'Position on a common scale', b: 'Area', c: 'Angle', d: '3D volume' }, ans: 'a', exp: 'Position on a common scale هو أدق channel للمقارنة الكمية. المساحة والزوايا والحجم المجسم أقل دقة بكتير.' },
+      { id: 'C3Q2', ch: 3, qNum: 2, q: 'Which mark most naturally represents one observation in a scatter plot?', opts: { a: 'Point', b: 'Area', c: 'Volume', d: 'Enclosure' }, ans: 'a', exp: 'النقطة (Point) هي الـ mark الطبيعي لملاحظة واحدة بإحداثيات x و y. Area وVolume لتشفير مقدار؛ Enclosure للتجميع.' },
+      { id: 'C3Q3', ch: 3, qNum: 3, q: 'Which channel is useful for distinguishing unordered categories?', opts: { a: 'Color hue', b: 'Angle', c: '3D volume', d: 'Truncated length' }, ans: 'a', exp: 'Color hue يفرق الفئات غير المرتبة من غير إيحاء بترتيب أو مقدار. Angle و3D volume وTruncated length بيوحوا بمقارنة أو ترتيب مضلل.' },
+      { id: 'C3Q4', ch: 3, qNum: 4, q: 'Which channel usually supports more accurate quantitative judgments?', opts: { a: 'Perspective depth', b: 'Position along a shared scale', c: 'Area of irregular shapes', d: 'Decorative icon size' }, ans: 'b', exp: 'الموضع على مقياس مشترك (shared scale) هو الأدق. العمق المنظوري والمساحات غير المنتظمة والأيقونات التجميلية غير دقيقة.' },
+      { id: 'C3Q5', ch: 3, qNum: 5, q: 'Why is a 3D bar chart risky for magnitude comparison?', opts: { a: 'Perspective alters perceived lengths', b: 'It prevents interaction in every implementation', c: 'It removes the possibility of labels', d: 'A third dimension always represents uncertainty' }, ans: 'a', exp: 'المنظور بيغير الأطوال المدركة فعمود ورا يبان أقصر. مش بيمنع التفاعل أو الليبلز ومش بيمثل uncertainty.' },
+      { id: 'C3Q6', ch: 3, qNum: 6, q: 'A dashboard uses eight unrelated highlight colors. What perception risk arises?', opts: { a: 'Color automatically reveals causation', b: 'All values become equally precise', c: 'Numeric scales become unnecessary', d: 'Salience is diluted and grouping becomes unclear' }, ans: 'd', exp: 'كتر ألوان التأكيد بيضعف الـ salience والـ visual hierarchy ويصعب التجميع. اللون لا يثبت سببية ولا يغني عن المقاييس.' },
+      { id: 'C3Q7', ch: 3, qNum: 7, q: 'Two adjacent marks are perceived as a group despite different values. What design principle explains this?', opts: { a: 'Arithmetic mean', b: 'Proximity', c: 'Statistical independence', d: 'Causal inference' }, ans: 'b', exp: 'ده Gestalt proximity: القرب المكاني بيخلي العين تجمع العناصر. باقي الاختيارات مفاهيم إحصائية أو سببية.' },
+      { id: 'C3Q8', ch: 3, qNum: 8, q: 'What is required when critical categories differ only by hue?', opts: { a: 'Remove the legend', b: 'Add text, shape, pattern, or another redundant cue', c: 'Use more similar hues', d: 'Rely on color perception alone' }, ans: 'b', exp: 'إضافة redundant cue (نص أو شكل أو نمط) تحمي من عمى الألوان وتقلل اللبس. إزالة الـ legend أو تقريب الألوان أو الاعتماد على اللون وحده خطأ.' },
+
+      // CHAPTER 04
+      { id: 'C4Q1', ch: 4, qNum: 1, q: 'Which chart is a strong default for comparing category magnitudes?', opts: { a: 'Bar chart', b: 'Pie chart', c: '3D surface', d: 'Network graph' }, ans: 'a', exp: 'Bar chart على baseline مشترك هو الـ default الأقوى لمقارنة الفئات. Pie للـ part-to-whole؛ 3D surface للأسطح؛ Network للعلاقات.' },
+      { id: 'C4Q2', ch: 4, qNum: 2, q: 'What primarily changes the appearance of a histogram?', opts: { a: 'Bin choice', b: 'Category labels only', c: 'Legend position only', d: 'Marker shape only' }, ans: 'a', exp: 'اختيار الـ bins (عددها وحدودها وعرضها) هو اللي بيحدد شكل التوزيع الظاهر في الهيستوجرام.' },
+      { id: 'C4Q3', ch: 4, qNum: 3, q: 'A scatter plot primarily shows what?', opts: { a: 'Relationship between two quantitative variables', b: 'Part-to-whole only', c: 'Hierarchy only', d: 'Geographic boundaries' }, ans: 'a', exp: 'Scatter plot يوضح العلاقة بين متغيرين كميين. Part-to-whole لـ pie/stacked؛ Hierarchy لـ treemap؛ الجغرافيا للخرائط.' },
+      { id: 'C4Q4', ch: 4, qNum: 4, q: 'A category bar chart has a truncated y-axis that exaggerates differences. Which correction is standard?', opts: { a: 'Turn bars into 3D wedges', b: 'Randomize category order', c: 'Use a zero baseline for magnitude bars', d: 'Remove the y-axis and labels' }, ans: 'c', exp: 'استخدام zero baseline لأعمدة المقدار يمنع المبالغة في الفروق. 3D أو ترتيب عشوائي أو إزالة المحاور حلول خاطئة.' },
+      { id: 'C4Q5', ch: 4, qNum: 5, q: 'Which chart is most appropriate for the distribution of a continuous variable?', opts: { a: 'Categorical pie regardless of binning', b: 'Network edge diagram', c: 'Histogram', d: 'Geographic map of labels' }, ans: 'c', exp: 'Histogram أنسب لتوزيع متغير مستمر ويوضح الـ modes والـ skew.' },
+      { id: 'C4Q6', ch: 4, qNum: 6, q: 'How should negative and positive changes be displayed?', opts: { a: 'Apply arbitrary colors to each observation', b: 'Merge signs before plotting', c: 'Use only positive bar lengths without explanation', d: 'Use a meaningful zero reference and a diverging sign encoding' }, ans: 'd', exp: 'نحتاج zero reference واضح وdiverging encoding عشان الإشارة الموجبة والسالبة تبقى واضحة.' },
+      { id: 'C4Q7', ch: 4, qNum: 7, q: 'What does the width of a histogram bin change?', opts: { a: 'The granularity and perceived shape of the distribution', b: 'The number of independent variables', c: 'The underlying values in the dataset', d: 'The geographic location of cases' }, ans: 'a', exp: 'عرض الـ bin يغير الـ granularity والشكل الظاهر للتوزيع من غير ما يغير القيم الأصلية أو عدد المتغيرات.' },
+      { id: 'C4Q8', ch: 4, qNum: 8, q: 'Why should a stacked bar chart be used carefully for comparison?', opts: { a: 'All segment totals are always unknown', b: 'It proves composition causes outcome', c: 'It can represent only one group', d: 'Most segments lack a shared baseline' }, ans: 'd', exp: 'معظم القطاعات في stacked bar مش ليها baseline مشترك، فمقارنة أطوالها عبر المجموعات غير دقيقة.' },
+
+      // CHAPTER 05
+      { id: 'C5Q1', ch: 5, qNum: 1, q: 'EDA is best described as what?', opts: { a: 'Structured investigation before strong claims', b: 'A final hypothesis test only', c: 'Decorative plotting', d: 'Data entry' }, ans: 'a', exp: 'EDA تحقيق منظم بالرسومات والإحصاء قبل الادعاءات القوية. مش اختبار نهائي ولا رسم للزينة ولا إدخال بيانات.' },
+      { id: 'C5Q2', ch: 5, qNum: 2, q: 'An unusual observation should usually be...', opts: { a: 'Investigated before removal', b: 'Deleted automatically', c: 'Ignored', d: 'Converted to zero' }, ans: 'a', exp: 'الـ outlier لازم يتفحص الأول (خطأ إدخال ولا قيمة نادرة حقيقية) قبل أي حذف أو تجاهل أو تصفير.' },
+      { id: 'C5Q3', ch: 5, qNum: 3, q: 'Correlation by itself establishes...', opts: { a: 'Association, not causation', b: 'Causation', c: 'No relationship ever', d: 'A temporal order' }, ans: 'a', exp: 'الارتباط يقيس association فقط ولا يثبت causation ولا ترتيب زمني.' },
+      { id: 'C5Q4', ch: 5, qNum: 4, q: 'A scatter plot shows a steep line and three outliers. What is an appropriate next step?', opts: { a: 'Ignore axis units', b: 'Inspect data quality and subgroups before excluding points', c: 'Assert strong causation', d: 'Delete outliers automatically' }, ans: 'b', exp: 'فحص جودة البيانات والـ subgroups قبل استبعاد النقاط هو الخطوة السليمة.' },
+      { id: 'C5Q5', ch: 5, qNum: 5, q: 'For a heavily skewed distribution, which pair gives complementary information?', opts: { a: 'Only the maximum and row count', b: 'Category names without counts', c: 'Median and interquartile range', d: 'Hue and symbol shape only' }, ans: 'c', exp: 'في التوزيع المنحرف، median و IQR أمتن وأدق من المتوسط والانحراف المعياري.' },
+      { id: 'C5Q6', ch: 5, qNum: 6, q: 'What can a box plot help compare across groups?', opts: { a: 'Exact values of every observation', b: 'Time order within each record', c: 'A full graph topology', d: 'Medians, quartiles, and possible outliers' }, ans: 'd', exp: 'Box plot يلخص medians وquartiles والمدى والـ outliers لمقارنة التوزيعات.' },
+      { id: 'C5Q7', ch: 5, qNum: 7, q: 'What warning applies to correlation computed after filtering?', opts: { a: 'Selection can alter or reverse the apparent relationship', b: 'Every slope becomes zero', c: 'Correlation becomes causation', d: 'Filtering guarantees unbiasedness' }, ans: 'a', exp: 'الفلترة أو اختيار subset ممكن يغير أو يقلب العلاقة الظاهرة (selection bias).' },
+      { id: 'C5Q8', ch: 5, qNum: 8, q: 'Why should exploratory analysis record transformations?', opts: { a: 'To make findings traceable and reproducible', b: 'To ensure a hypothesis is always confirmed', c: 'To maximize the number of chart types', d: 'To avoid having to report limitations' }, ans: 'a', exp: 'توثيق التحويلات يجعل التحليل قابلاً للتتبع والتكرار (traceable & reproducible).' },
+
+      // CHAPTER 06
+      { id: 'C6Q1', ch: 6, qNum: 1, q: 'Which palette family best represents ordered magnitude?', opts: { a: 'Sequential', b: 'Qualitative', c: 'Random rainbow', d: 'Unordered hue only' }, ans: 'a', exp: 'Sequential palette يناسب المقادير المرتبة بالتدرج. Qualitative للفئات غير المرتبة؛ Rainbow مضلل.' },
+      { id: 'C6Q2', ch: 6, qNum: 2, q: 'A diverging palette is most appropriate when...', opts: { a: 'There is a meaningful midpoint', b: 'Categories are unordered', c: 'No scale exists', d: 'Only one value is shown' }, ans: 'a', exp: 'Diverging يناسب وجود midpoint له معنى زي الصفر أو المتوسط لبيان الانحراف في اتجاهين.' },
+      { id: 'C6Q3', ch: 6, qNum: 3, q: 'Accessibility is improved by...', opts: { a: 'Redundant cues and sufficient contrast', b: 'Color only', c: 'Low contrast', d: 'Decorative gradients' }, ans: 'a', exp: 'إشارات متكررة (redundant cues) وتباين كافي يحسّنان accessibility. الاعتماد على اللون أو تباين ضعيف يضر.' },
+      { id: 'C6Q4', ch: 6, qNum: 4, q: 'A palette for ordered low-to-high values should normally use what?', opts: { a: 'Identical shades for all magnitudes', b: 'A perceptually ordered sequential scale', c: 'An unrelated categorical color per value', d: 'A randomly changing saturation' }, ans: 'b', exp: 'مقياس sequential مدرك بصرياً يقرأ الترتيب من قليل لكثير بدقة.' },
+      { id: 'C6Q5', ch: 6, qNum: 5, q: 'How should negative-to-positive deviations usually be encoded?', opts: { a: 'A single unrelated hue per value', b: 'A uniform gray regardless of sign', c: 'A diverging scale centered on meaningful zero', d: 'A categorical rainbow with no midpoint' }, ans: 'c', exp: 'Diverging scale متمركز حول zero ذي معنى يوضح الاتجاهين بوضوح.' },
+      { id: 'C6Q6', ch: 6, qNum: 6, q: 'Which design choice best supports accessibility?', opts: { a: 'Sufficient contrast and redundant labels', b: 'Reliance on red versus green alone', c: 'Critical information conveyed only by animation', d: 'Text smaller than readable size' }, ans: 'a', exp: 'التباين الكافي والليبلز المتكررة يدعمان إمكانية الوصول. أحمر/أخضر فقط أو حركة فقط أو خط صغير يقصي مستخدمين.' },
+      { id: 'C6Q7', ch: 6, qNum: 7, q: 'Why avoid decorative clutter in a scientific figure?', opts: { a: 'It competes with the encoded data and labels', b: 'It always improves trust', c: 'It eliminates uncertainty', d: 'It raises numerical precision' }, ans: 'a', exp: 'الزحمة التجميلية تنافس البيانات والليبلز على الانتباه وتقلل الوضوح والمصداقية.' },
+      { id: 'C6Q8', ch: 6, qNum: 8, q: 'Which element documents unit meaning clearly?', opts: { a: 'An unlabeled set of bars', b: 'A background photograph', c: 'A chart title saying only Results', d: 'A labeled axis such as Revenue (EGP)' }, ans: 'd', exp: 'محور واضح عليه الاسم والوحدة مثل Revenue (EGP) يحدد المعنى بدقة.' },
+
+      // CHAPTER 07
+      { id: 'C7Q1', ch: 7, qNum: 1, q: 'Pair plots are mainly useful for...', opts: { a: 'Screening pairwise relationships', b: 'Exact causal inference', c: 'Text classification', d: 'Geographic projection' }, ans: 'a', exp: 'Pair plots لمسح العلاقات الثنائية والأنماط غير الخطية والـ outliers بسرعة.' },
+      { id: 'C7Q2', ch: 7, qNum: 2, q: 'Parallel coordinates often require...', opts: { a: 'Normalization when scales differ', b: 'No axis labels', c: '3D projection', d: 'Random axis order only' }, ans: 'a', exp: 'لو المقاييس والوحدات مختلفة لازم normalization عشان محور كبير ميسيطرسش على الشكل.' },
+      { id: 'C7Q3', ch: 7, qNum: 3, q: 'PCA primarily does what?', opts: { a: 'Projects high-dimensional variation into fewer components', b: 'Proves causality', c: 'Creates categories', d: 'Removes all uncertainty' }, ans: 'a', exp: 'PCA يختزل التباين في أبعاد كثيرة إلى مكونات أقل ومتعامدة.' },
+      { id: 'C7Q4', ch: 7, qNum: 4, q: 'A plot encodes x, y, size, color, and shape. What is the main risk?', opts: { a: 'Every variable must be causal', b: 'All observations become independent', c: 'Too many channels increase interpretation burden', d: 'A multivariate plot cannot show patterns' }, ans: 'c', exp: 'زيادة القنوات البصرية ترفع عبء التفسير وتشتت القارئ.' },
+      { id: 'C7Q5', ch: 7, qNum: 5, q: 'Which design helps compare the same relationship across regions?', opts: { a: 'A decorative map without measurements', b: 'Different noncomparable axes per region', c: 'Small multiples with common scales', d: 'One crowded chart with unreadable labels' }, ans: 'c', exp: 'Small multiples بمقاييس مشتركة تتيح مقارنة عادلة بين المناطق.' },
+      { id: 'C7Q6', ch: 7, qNum: 6, q: 'When can a correlation matrix mislead?', opts: { a: 'When variables are nonnumeric, confounded, or interpreted causally', b: 'When it uses a legend', c: 'When labels appear on both axes', d: 'When it contains a diagonal' }, ans: 'a', exp: 'تضلل لو المتغيرات غير رقمية أو فيها confounders أو فُسرت سببياً.' },
+      { id: 'C7Q7', ch: 7, qNum: 7, q: 'What should bubble area represent when using size encoding?', opts: { a: 'An arbitrary identifier that implies magnitude', b: 'A color name only', c: 'The specified quantitative magnitude, with a perceptually valid scale', d: 'Always the square of an unrelated variable' }, ans: 'c', exp: 'مساحة الفقاعة لازم تمثل المقدار الكمي بمقياس مدرك صحيح (مش نصف القطر).' },
+      { id: 'C7Q8', ch: 7, qNum: 8, q: 'What is a useful first step before adding a fifth visual channel?', opts: { a: 'Hide all units', b: 'Add another legend by default', c: 'Clarify whether the additional variable answers a necessary question', d: 'Remove useful labels' }, ans: 'c', exp: 'تأكد أولاً هل المتغير الخامس يجاوب على سؤال ضروري فعلاً ولا مجرد زحمة.' },
+
+      // CHAPTER 08
+      { id: 'C8Q1', ch: 8, qNum: 1, q: 'Temporal data differ from ordinary categories because...', opts: { a: 'Order and spacing can be meaningful', b: 'Dates should be alphabetically sorted', c: 'Time has no scale', d: 'Lines always prove continuity' }, ans: 'a', exp: 'في البيانات الزمنية الترتيب والمسافات الزمنية (أيام الشهور مثلاً) لها معنى.' },
+      { id: 'C8Q2', ch: 8, qNum: 2, q: 'A rolling mean does what?', opts: { a: 'Smooths short-term variation', b: 'Restores missing raw observations', c: 'Proves seasonality', d: 'Creates causal evidence' }, ans: 'a', exp: 'Rolling mean ينعم التذبذب قصير المدى ويوضح الاتجاه العام.' },
+      { id: 'C8Q3', ch: 8, qNum: 3, q: 'Missing timestamps should be treated as...', opts: { a: 'Potential gaps, not automatically zeros', b: 'Zeros by default', c: 'Duplicates', d: 'Categories' }, ans: 'a', exp: 'الأوقات الناقصة gaps محتملة وليست صفراً مؤكداً.' },
+      { id: 'C8Q4', ch: 8, qNum: 4, q: 'Monthly revenue is plotted in alphabetical month order. What must be corrected?', opts: { a: 'Convert dates into colors only', b: 'Sort records chronologically', c: 'Use an unordered pie', d: 'Join random categories with lines' }, ans: 'b', exp: 'لازم ترتيب الشهور زمنياً (chronologically) مش أبجدياً.' },
+      { id: 'C8Q5', ch: 8, qNum: 5, q: 'A moving average smooths a volatile trend. Which information can it hide?', opts: { a: 'The original data collection date always', b: 'The series units by definition', c: 'All seasonal patterns in every case', d: 'Short-lived peaks and local anomalies' }, ans: 'd', exp: 'التنعيم قد يخفي القمم القصيرة والشذوذات المحلية.' },
+      { id: 'C8Q6', ch: 8, qNum: 6, q: 'Why might comparing monthly counts without exposure be misleading?', opts: { a: 'A line chart cannot show months', b: 'Months may contain different numbers of observed events or days', c: 'All counts must be percentages', d: 'Time intervals are irrelevant' }, ans: 'b', exp: 'اختلاف عدد الأيام أو الفرص يجعل مقارنة الأعداد الخام مضللة بدون exposure rate.' },
+      { id: 'C8Q7', ch: 8, qNum: 7, q: 'What does a time-series forecast need beyond its point estimate?', opts: { a: 'A 3D perspective effect', b: 'A random icon per predicted point', c: 'Uncertainty bounds and forecast horizon', d: 'Only a bold title' }, ans: 'c', exp: 'التنبؤ يحتاج uncertainty bounds وforecast horizon.' },
+      { id: 'C8Q8', ch: 8, qNum: 8, q: 'What should be checked before interpreting a change after an intervention?', opts: { a: 'Whether the line is thick', b: 'Seasonality, baseline trend, confounding and timing', c: 'Only chart color', d: 'Whether tick labels are rotated' }, ans: 'b', exp: 'لازم فحص الموسمية والاتجاه الأساسي والـ confounding والتوقيت.' },
+
+      // CHAPTER 09
+      { id: 'C9Q1', ch: 9, qNum: 1, q: 'Good interaction should primarily...', opts: { a: 'Support an analytical task', b: 'Add motion for decoration', c: 'Hide the main message', d: 'Require many clicks' }, ans: 'a', exp: 'التفاعل الجيد يخدم مهمة تحليلية حقيقية مش مجرد حركة للزينة.' },
+      { id: 'C9Q2', ch: 9, qNum: 2, q: 'Hover is best used for...', opts: { a: 'Details on demand', b: 'Essential information that must always be visible', c: 'Replacing every label', d: 'Proving causality' }, ans: 'a', exp: 'Hover مناسب لـ details on demand من غير زحمة للنظرة العامة.' },
+      { id: 'C9Q3', ch: 9, qNum: 3, q: 'A filter should make what clear?', opts: { a: 'The current state/subset', b: 'Only the color theme', c: 'The software version', d: 'Nothing changes' }, ans: 'a', exp: 'الفلتر لازم يوضح الحالة الحالية والـ subset المعروض.' },
+      { id: 'C9Q4', ch: 9, qNum: 4, q: 'What is the purpose of brushing linked charts?', opts: { a: 'Delete unselected observations permanently', b: 'Change the raw values silently', c: 'Prove trends are causal', d: 'Select observations in one view and highlight them in others' }, ans: 'd', exp: 'Brushing يحدد ملاحظات في view ويظللها في باقي الـ views المترابطة.' },
+      { id: 'C9Q5', ch: 9, qNum: 5, q: 'A filter hides some categories. What must the interface indicate?', opts: { a: 'Active filter state and the resulting scope', b: 'A guarantee that omitted groups are irrelevant', c: 'Only the filter button color', d: 'No visible change' }, ans: 'a', exp: 'الواجهة لازم توضح إن فيه فلتر نشط ونطاق البيانات الظاهر.' },
+      { id: 'C9Q6', ch: 9, qNum: 6, q: 'Why offer details on demand?', opts: { a: 'To hide all chart labels forever', b: 'To preserve overview while letting users inspect specific values', c: 'To prevent keyboard use', d: 'To remove uncertainty' }, ans: 'b', exp: 'نحافظ على overview وفي نفس الوقت نسمح بفحص القيم الدقيقة عند الحاجة.' },
+      { id: 'C9Q7', ch: 9, qNum: 7, q: 'Which accessibility feature aids keyboard users in dashboards?', opts: { a: 'A chart accessible only through drag', b: 'Hover-only tooltips', c: 'Visible focus and operable controls without a mouse', d: 'Color-only selection feedback' }, ans: 'c', exp: 'Visible focus وعناصر قابلة للتشغيل بالكيبورد تدعم accessibility.' },
+      { id: 'C9Q8', ch: 9, qNum: 8, q: 'What is a danger of silently changing axis scales after filters?', opts: { a: 'Axes are decorative only', b: 'Apparent trends may be incomparable before and after filtering', c: 'Re-rendering cannot alter perception', d: 'All filters are invalid' }, ans: 'b', exp: 'تغيير المحاور بهدوء يجعل المقارنة قبل وبعد الفلترة غير عادلة.' },
+
+      // CHAPTER 10
+      { id: 'C10Q1', ch: 10, qNum: 1, q: 'A choropleth often requires what for fair comparison?', opts: { a: 'A normalized rate or denominator', b: 'Raw totals only', c: '3D extrusion', d: 'No legend' }, ans: 'a', exp: 'Choropleth يحتاج rate أو مقام (مثل السكان) للمقارنة العادلة بين المناطق.' },
+      { id: 'C10Q2', ch: 10, qNum: 2, q: 'Map projections necessarily...', opts: { a: 'Distort some geographic properties', b: 'Preserve every property exactly', c: 'Remove scale issues', d: 'Guarantee causal inference' }, ans: 'a', exp: 'إسقاط الخرائط يشوّه حتماً بعض الخصائص الجغرافية.' },
+      { id: 'C10Q3', ch: 10, qNum: 3, q: 'Treemaps emphasize...', opts: { a: 'Hierarchy and part-to-whole area', b: 'Precise aligned length', c: 'Time order', d: 'Text sequence' }, ans: 'a', exp: 'Treemap يبرز التسلسل الهرمي ومساحة الجزء من الكل.' },
+      { id: 'C10Q4', ch: 10, qNum: 4, q: 'When is a choropleth justified?', opts: { a: 'When geographic shapes replace the need for units', b: 'For every nonspatial variable', c: 'Whenever an ID resembles a place name', d: 'When values are meaningfully attached to geographic regions' }, ans: 'd', exp: 'يُبرر لما القيم مرتبطة فعلاً بمناطق جغرافية.' },
+      { id: 'C10Q5', ch: 10, qNum: 5, q: 'Why compare rates rather than raw case counts across differently sized regions?', opts: { a: 'Color removes base-rate differences', b: 'Population or exposure denominators change interpretation', c: 'Raw totals always encode risk', d: 'Region area automatically normalizes cases' }, ans: 'b', exp: 'مقام السكان أو exposure يغير التفسير ويجعل المقارنة عادلة.' },
+      { id: 'C10Q6', ch: 10, qNum: 6, q: 'What can a treemap represent?', opts: { a: 'Hierarchical part-to-whole structure', b: 'Exact temporal ordering only', c: 'A Turing machine transition', d: 'Individual GPS trajectories always' }, ans: 'a', exp: 'Treemap يمثل بنية هرمية للجزء من الكل.' },
+      { id: 'C10Q7', ch: 10, qNum: 7, q: 'Which map issue can alter visual judgments?', opts: { a: 'Projection and unequal displayed area', b: 'Use of a legend', c: 'Presence of a title', d: 'Use of a single data source' }, ans: 'a', exp: 'الإسقاط وتفاوت المساحات المعروضة يغيران الحكم البصري.' },
+      { id: 'C10Q8', ch: 10, qNum: 8, q: 'How should missing geographic observations be represented?', opts: { a: 'Explicitly as missing, distinct from zero', b: 'With the lowest value color automatically', c: 'As verified zeros', d: 'By silently removing the region' }, ans: 'a', exp: 'تُعرض صريحة كـ missing ومتميزة عن الصفر.' },
+
+      // CHAPTER 11
+      { id: 'C11Q1', ch: 11, qNum: 1, q: 'A dashboard is best described as...', opts: { a: 'A coordinated analytical interface', b: 'A collage of unrelated charts', c: 'A single KPI only', d: 'A slideshow' }, ans: 'a', exp: 'Dashboard واجهة تحليلية منسقة حول جمهور وقرار معين.' },
+      { id: 'C11Q2', ch: 11, qNum: 2, q: 'A KPI without context is often...', opts: { a: 'Hard to interpret', b: 'Always sufficient', c: 'More precise than a distribution', d: 'A causal explanation' }, ans: 'a', exp: 'KPI بدون سياق (زمن، هدف، مقارنة) صعب التفسير.' },
+      { id: 'C11Q3', ch: 11, qNum: 3, q: 'A dashboard should start with...', opts: { a: 'Audience, decision, and analytical purpose', b: 'Maximum chart count', c: 'Animation', d: 'Color theme' }, ans: 'a', exp: 'نبدأ بالجمهور والقرار والهدف التحليلي.' },
+      { id: 'C11Q4', ch: 11, qNum: 4, q: 'What makes a dashboard coherent?', opts: { a: 'Every view supports a common decision or analytic workflow', b: 'Each chart has unrelated measures', c: 'Every panel has a different audience', d: 'All available charts appear' }, ans: 'a', exp: 'تماسك الـ dashboard يجي من خدمة كل view لقرار أو سير عمل مشترك.' },
+      { id: 'C11Q5', ch: 11, qNum: 5, q: 'What should a chart annotation distinguish?', opts: { a: 'Only the chart\'s software version', b: 'Observed fact from interpretation and recommendation', c: 'Only the designer\'s preference', d: 'Measured counts from unit labels' }, ans: 'b', exp: 'التعليقات تفرق بين الحقيقة المرصودة والتفسير والتوصية.' },
+      { id: 'C11Q6', ch: 11, qNum: 6, q: 'Which layout reduces scanning burden?', opts: { a: 'Randomize key indicators each session', b: 'Use tiny labels for all charts', c: 'Hide definitions behind unannounced icons', d: 'Group related indicators and maintain consistent visual hierarchy' }, ans: 'd', exp: 'تجميع المؤشرات المرتبطة وvisual hierarchy ثابتة يقللان عبء المسح.' },
+      { id: 'C11Q7', ch: 11, qNum: 7, q: 'An executive report claims a campaign caused a sales rise from a before-after chart. What is missing?', opts: { a: 'A more complex legend', b: 'A larger logo', c: 'Evidence that rules out relevant alternative causes', d: 'A stronger accent color' }, ans: 'c', exp: 'محتاجين دليل يستبعد الأسباب البديلة (موسمية، سوق، اتجاه سابق).' },
+      { id: 'C11Q8', ch: 11, qNum: 8, q: 'When should a dashboard refresh show a timestamp?', opts: { a: 'Only on static printed charts', b: 'Only when there is no data', c: 'Never for dynamic sources', d: 'When data recency can affect interpretation or decisions' }, ans: 'd', exp: 'إظهار timestamp مهم لما حداثة البيانات تأثر على التفسير أو القرار.' },
+
+      // CHAPTER 12
+      { id: 'C12Q1', ch: 12, qNum: 1, q: 'Sampling and aggregation are...', opts: { a: 'Deliberate information-reduction choices', b: 'Always neutral', c: 'Equivalent to raw data', d: 'Proof of fairness' }, ans: 'a', exp: 'اختيارات واعية لتقليل المعلومات المعروضة ولها آثار لازم تتفحص.' },
+      { id: 'C12Q2', ch: 12, qNum: 2, q: 'Large-scale visualization must manage...', opts: { a: 'Computation, display capacity, and human attention', b: 'Only color', c: 'Only storage cost', d: 'Only labels' }, ans: 'a', exp: 'إدارة الحساب وقدرة الشاشة وانتباه الإنسان المحدود.' },
+      { id: 'C12Q3', ch: 12, qNum: 3, q: 'Responsible visualization should document...', opts: { a: 'Provenance, transformations, uncertainty, and limitations', b: 'Only fonts', c: 'Only chart titles', d: 'No assumptions' }, ans: 'a', exp: 'توثيق المصدر والتحويلات وعدم اليقين والقيود.' },
+      { id: 'C12Q4', ch: 12, qNum: 4, q: 'How can a billion-point dataset be explored without drawing every record simultaneously?', opts: { a: 'Aggregation, sampling, binning, or level-of-detail', b: 'Adding a single huge SVG element per record regardless of performance', c: 'Removing axes', d: 'Converting values to decorative text only' }, ans: 'a', exp: 'بالـ aggregation أو sampling أو binning أو level-of-detail.' },
+      { id: 'C12Q5', ch: 12, qNum: 5, q: 'What is a risk of joining anonymized datasets?', opts: { a: 'Automatic elimination of privacy risks', b: 'Re-identification through combined attributes', c: 'Guaranteed improvement of fairness', d: 'Inability to compare groups' }, ans: 'b', exp: 'دمج سمات شبه معرفة (quasi-identifiers) قد يؤدي إلى re-identification.' },
+      { id: 'C12Q6', ch: 12, qNum: 6, q: 'Why may a sampled plot hide rare subgroups?', opts: { a: 'Sampling always enlarges every group', b: 'A legend eliminates selection bias', c: 'Sampling changes the source population\'s true values', d: 'Rare observations can be underrepresented in a sample' }, ans: 'd', exp: 'الملاحظات النادرة قد تكون أقل تمثيلاً أو تغيب في العينة.' },
+      { id: 'C12Q7', ch: 12, qNum: 7, q: 'What is required before using a generated chart for an academic claim?', opts: { a: 'Avoid documenting uncertainty', b: 'Verify the data, transformations, labels, and cited sources', c: 'Assume the model output is correct', d: 'Report only the most visually attractive frame' }, ans: 'b', exp: 'مراجعة البيانات والتحويلات والليبلز والمصادر قبل أي ادعاء أكاديمي.' },
+      { id: 'C12Q8', ch: 12, qNum: 8, q: 'What should ethical visualization do when uncertainty is consequential?', opts: { a: 'Hide denominators', b: 'Represent limits, data provenance, and potential harms', c: 'Suppress missingness', d: 'Use misleading truncation to persuade' }, ans: 'b', exp: 'عرض الحدود ومصدر البيانات والأضرار المحتملة بشفافية.' },
+    ];
+
+    // =========================================================================
+    // STORAGE & STATE
+    // =========================================================================
+    const STORAGE_KEY = 'cf312_quiz_state_v1';
+
+    function loadSavedProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { bestScores: {}, weakIds: [], dark: true, lang: 'ar' };
+        const parsed = JSON.parse(raw);
+        return {
+          bestScores: parsed.bestScores || {},
+          weakIds: Array.isArray(parsed.weakIds) ? parsed.weakIds : [],
+          dark: parsed.dark !== undefined ? parsed.dark : true,
+          lang: parsed.lang === 'en' ? 'en' : 'ar',
+        };
+      } catch (err) {
+        return { bestScores: {}, weakIds: [], dark: true, lang: 'ar' };
+      }
+    }
+
+    function saveProgress(progress) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+    }
+
+    const saved = loadSavedProgress();
+
+    const state = {
+      view: 'home', // 'home' | 'quiz' | 'summary'
+      selectedChapter: 'all', // 'all' | 1..12
+      feedbackMode: 'instant', // 'instant' | 'submit-all'
+      shuffleOptions: false,
+      mistakesOnly: false,
+      dark: saved.dark,
+      lang: saved.lang,
+      bestScores: saved.bestScores,
+      weakIds: new Set(saved.weakIds),
+
+      // Active session
+      sessionQuestions: [], // { qObj, optionOrder: ['a','b','c','d'] }
+      currentIndex: 0,
+      answers: {}, // qId -> chosenLetter ('a'|'b'|'c'|'d')
+      submitted: false,
+      elapsedSeconds: 0,
+      timerId: null,
+      toast: null,
+    };
+
+    function goToQuestion(nextIndex) {
+      const total = state.sessionQuestions.length;
+      if (total === 0) return;
+
+      const clamped = Math.max(0, Math.min(total - 1, Number(nextIndex)));
+      if (clamped === state.currentIndex) return;
+
+      state.currentIndex = clamped;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goNextQuestion() {
+      const total = state.sessionQuestions.length;
+      if (total === 0) return;
+
+      if (state.currentIndex < total - 1) {
+        goToQuestion(state.currentIndex + 1);
+      } else {
+        // On the final question, move cleanly to the summary/finish review.
+        submitQuiz();
+      }
+    }
+
+    function goPrevQuestion() {
+      if (state.currentIndex > 0) {
+        goToQuestion(state.currentIndex - 1);
+      }
+    }
+
+    function applyThemeAndDir() {
+      const root = document.documentElement;
+      if (state.dark) root.classList.add('dark');
+      else root.classList.remove('dark');
+      root.lang = state.lang;
+      root.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    }
+
+    function persist() {
+      saveProgress({
+        bestScores: state.bestScores,
+        weakIds: Array.from(state.weakIds),
+        dark: state.dark,
+        lang: state.lang,
+      });
+    }
+
+    function showToast(msg) {
+      state.toast = msg;
+      render();
+      setTimeout(() => {
+        if (state.toast === msg) {
+          state.toast = null;
+          render();
+        }
+      }, 2800);
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.elapsedSeconds = 0;
+      state.timerId = setInterval(() => {
+        if (state.view === 'quiz' && !state.submitted) {
+          state.elapsedSeconds += 1;
+          const el = document.getElementById('timer-display');
+          if (el) el.textContent = formatTime(state.elapsedSeconds);
+        }
+      }, 1000);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startQuiz() {
+      let pool = QUESTIONS.slice();
+      if (state.mistakesOnly) {
+        pool = pool.filter((q) => state.weakIds.has(q.id));
+        if (pool.length === 0) {
+          showToast(state.lang === 'ar'
+            ? 'لا توجد أسئلة خاطئة محفوظة حالياً!'
+            : 'No saved mistakes yet!');
+          return;
+        }
+      } else if (state.selectedChapter !== 'all') {
+        pool = pool.filter((q) => q.ch === Number(state.selectedChapter));
+      }
+
+      if (state.selectedChapter === 'all' || state.mistakesOnly) {
+        pool = shuffleArray(pool);
+      }
+
+      const baseOrder = ['a', 'b', 'c', 'd'];
+      state.sessionQuestions = pool.map((qObj) => ({
+        qObj,
+        optionOrder: state.shuffleOptions ? shuffleArray(baseOrder) : baseOrder,
+      }));
+      state.currentIndex = 0;
+      state.answers = {};
+      state.submitted = false;
+      state.view = 'quiz';
+      startTimer();
+      render();
+    }
+
+    function selectAnswer(qId, letter) {
+      if (state.submitted) return;
+      if (state.feedbackMode === 'instant' && state.answers[qId]) return;
+      state.answers[qId] = letter;
+
+      const qObj = QUESTIONS.find((x) => x.id === qId);
+      if (qObj) {
+        if (letter === qObj.ans) {
+          state.weakIds.delete(qId);
+        } else {
+          state.weakIds.add(qId);
+        }
+        persist();
+      }
+      render();
+    }
+
+    function submitQuiz() {
+      stopTimer();
+      state.submitted = true;
+
+      // Update weakIds & bestScores
+      let correctCount = 0;
+      state.sessionQuestions.forEach(({ qObj }) => {
+        const chosen = state.answers[qObj.id];
+        if (chosen === qObj.ans) {
+          correctCount += 1;
+          state.weakIds.delete(qObj.id);
+        } else if (chosen) {
+          state.weakIds.add(qObj.id);
+        }
+      });
+
+      const total = state.sessionQuestions.length;
+      const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+      const key = state.mistakesOnly ? 'mistakes' : String(state.selectedChapter);
+      const prev = state.bestScores[key];
+      if (!prev || pct > prev.pct) {
+        state.bestScores[key] = { correct: correctCount, total, pct, date: new Date().toISOString().slice(0, 10) };
+      }
+      persist();
+      state.view = 'summary';
+      render();
+    }
+
+    function resetProgress() {
+      state.bestScores = {};
+      state.weakIds = new Set();
+      persist();
+      showToast(state.lang === 'ar' ? 'تم مسح السجل المحفوظ' : 'Saved progress cleared');
+      render();
+    }
+
+    // =========================================================================
+    // RENDERERS
+    // =========================================================================
+    function renderHeader() {
+      const isAr = state.lang === 'ar';
+      return `
+        <header class="sticky top-0 z-30 backdrop-blur bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+          <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="state.view='home'; stopTimer(); render();" class="flex items-center gap-3 text-start group">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white font-extrabold shadow-md ltr-tech">
+                CF
+              </div>
+              <div>
+                <div class="font-extrabold text-base sm:text-lg leading-tight group-hover:text-indigo-500 transition">
+                  ${isAr ? 'اختبار CF312 التفاعلي' : 'CF312 Interactive Quiz'}
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 ltr-tech">
+                  Data Visualization & Analytics • 96 Qs
+                </div>
+              </div>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button onclick="state.lang = state.lang === 'ar' ? 'en' : 'ar'; applyThemeAndDir(); persist(); render();"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                ${isAr ? 'EN' : 'عربي'}
+              </button>
+              <button onclick="state.dark = !state.dark; applyThemeAndDir(); persist(); render();"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                ${state.dark ? (isAr ? '☀️ نهاري' : '☀️ Light') : (isAr ? '🌙 ليلي' : '🌙 Dark')}
+              </button>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderHome() {
+      const isAr = state.lang === 'ar';
+      const weakCount = state.weakIds.size;
+      const allBest = state.bestScores['all'];
+
+      return `
+        <main class="max-w-6xl mx-auto w-full px-4 py-6 sm:py-8 flex-1 space-y-6">
+          <!-- Hero -->
+          <section class="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-6 sm:p-8 shadow-xl">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div class="space-y-2 max-w-2xl">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-white/15 backdrop-blur ltr-tech">
+                  Dr. Ahmed Abdelhafeez • 2026–2027
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold leading-snug">
+                  ${isAr ? 'بنك أسئلة CF312 الكامل (١٢ فصل — ٩٦ سؤال)' : 'CF312 Complete Question Bank (12 Chapters • 96 Qs)'}
+                </h1>
+                <p class="text-sm sm:text-base text-indigo-100 leading-relaxed">
+                  ${isAr
+                    ? 'تدرب على جميع الفصول أو اختبر نفسك في وضع الامتحان العشوائي مع شرح بالعامية المصرية يوضح سبب صحة الإجابة وسبب خطأ باقي الاختيارات.'
+                    : 'Practice chapter-by-chapter or take a mixed exam with Egyptian Arabic explanations for the right answer and every distractor.'}
+                </p>
+                <div class="mt-3 rounded-xl bg-black/25 border border-white/15 px-3.5 py-2.5 text-xs text-indigo-100 leading-relaxed">
+                  ${isAr
+                    ? 'ملاحظة: هذه نسخة Canvas جديدة (روابط Canvas السابقة لا تُعدَّل تلقائياً). لرابط ثابت يتحدّث للجميع تلقائياً ارفع الملف على GitHub Pages أو Vercel أو Netlify.'
+                    : 'Note: This is a newly generated Canvas build (prior Canvas links cannot be overwritten). Host on GitHub Pages, Vercel, or Netlify for auto-updating links.'}
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3 min-w-[190px]">
+                <div class="rounded-xl bg-white/10 p-3">
+                  <div class="text-xs text-indigo-200">${isAr ? 'أفضل نتيجة (شامل)' : 'Best Mixed Score'}</div>
+                  <div class="text-xl font-extrabold ltr-tech">${allBest ? `${allBest.pct}%` : '—'}</div>
+                </div>
+                <div class="rounded-xl bg-white/10 p-3">
+                  <div class="text-xs text-indigo-200">${isAr ? 'الأسئلة الضعيفة' : 'Weak Questions'}</div>
+                  <div class="text-xl font-extrabold ltr-tech">${weakCount} / 96</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Controls Card -->
+          <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="space-y-1">
+                <h2 class="text-lg font-extrabold">${isAr ? 'إعدادات الاختبار' : 'Quiz Configuration'}</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  ${isAr ? 'اختر وضع التصحيح، خلط الاختيارات، أو مراجعة الأخطاء فقط' : 'Choose feedback mode, option shuffling, or mistakes review'}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="state.feedbackMode='instant'; render();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${state.feedbackMode==='instant' ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-300 dark:border-slate-700'}">
+                  ${isAr ? '⚡ تصحيح فوري' : '⚡ Instant Feedback'}
+                </button>
+                <button onclick="state.feedbackMode='submit-all'; render();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${state.feedbackMode==='submit-all' ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-300 dark:border-slate-700'}">
+                  ${isAr ? '📝 تسليم الكل' : '📝 Submit All'}
+                </button>
+                <button onclick="state.shuffleOptions=!state.shuffleOptions; render();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${state.shuffleOptions ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-300 dark:border-slate-700'}">
+                  ${isAr ? '🔀 خلط الاختيارات' : '🔀 Shuffle Options'}
+                </button>
+                <button onclick="state.mistakesOnly=!state.mistakesOnly; render();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${state.mistakesOnly ? 'bg-amber-600 text-white border-amber-600' : 'border-slate-300 dark:border-slate-700'}">
+                  ${isAr ? `🎯 مراجعة الأخطاء (${weakCount})` : `🎯 Mistakes Only (${weakCount})`}
+                </button>
+              </div>
+            </div>
+
+            <!-- Chapter Selector -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <button onclick="state.mistakesOnly=false; state.selectedChapter='all'; render();"
+                class="option-card text-start p-4 rounded-xl border-2 ${!state.mistakesOnly && state.selectedChapter==='all' ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300'}">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-indigo-600 text-white ltr-tech">ALL 12 CH</span>
+                  <span class="text-xs font-bold text-slate-500 ltr-tech">96 Qs</span>
+                </div>
+                <div class="font-bold text-sm">${isAr ? 'امتحان شامل عشوائي (كل الفصول)' : 'Mixed Random Exam (All Chapters)'}</div>
+              </button>
+
+              ${CHAPTERS.map((ch) => {
+                const best = state.bestScores[String(ch.id)];
+                const active = !state.mistakesOnly && state.selectedChapter === ch.id;
+                return `
+                  <button onclick="state.mistakesOnly=false; state.selectedChapter=${ch.id}; render();"
+                    class="option-card text-start p-4 rounded-xl border-2 ${active ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300'}">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 ltr-tech">CH ${ch.code}</span>
+                      <span class="text-xs font-bold ${best ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'} ltr-tech">
+                        ${best ? `Best: ${best.pct}%` : '8 Qs'}
+                      </span>
+                    </div>
+                    <div class="font-bold text-sm line-clamp-1">${isAr ? ch.titleAr : ch.titleEn}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 ltr-tech mt-0.5">${ch.titleEn}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button onclick="resetProgress()" class="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline">
+                ${isAr ? 'مسح النتائج والأسئلة الضعيفة' : 'Reset Saved Scores & Weak Questions'}
+              </button>
+              <button onclick="startQuiz()"
+                class="px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-600/25 transition">
+                ${isAr ? 'ابدأ الاختبار الآن ←' : 'Start Quiz →'}
+              </button>
+            </div>
+          </section>
+        </main>
+      `;
+    }
+
+    function renderQuiz() {
+      const isAr = state.lang === 'ar';
+      const total = state.sessionQuestions.length;
+      const item = state.sessionQuestions[state.currentIndex];
+      const { qObj, optionOrder } = item;
+      const chMeta = CHAPTERS.find((c) => c.id === qObj.ch);
+      const chosen = state.answers[qObj.id];
+      const showFeedback = state.feedbackMode === 'instant' && Boolean(chosen);
+      const answeredCount = Object.keys(state.answers).length;
+      const pct = Math.round(((state.currentIndex + 1) / total) * 100);
+
+      return `
+        <main class="max-w-4xl mx-auto w-full px-4 py-6 flex-1 space-y-5">
+          <!-- Top Progress Bar -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white ltr-tech">
+                  CH ${chMeta.code} • Q${qObj.qNum}
+                </span>
+                <span class="text-slate-500 dark:text-slate-400 ltr-tech">
+                  ${state.currentIndex + 1} / ${total}
+                </span>
+              </div>
+              <div class="flex items-center gap-4">
+                <span class="text-slate-500 dark:text-slate-400">
+                  ${isAr ? `تمت الإجابة: ${answeredCount}/${total}` : `Answered: ${answeredCount}/${total}`}
+                </span>
+                <span id="timer-display" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 ltr-tech">
+                  ${formatTime(state.elapsedSeconds)}
+                </span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-500 to-cyan-500 transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          <!-- Question Card -->
+          <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+              ${isAr ? chMeta.titleAr : chMeta.titleEn}
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold leading-relaxed ltr-tech">
+              ${qObj.q}
+            </h2>
+
+            <div class="space-y-3">
+              ${optionOrder.map((letter, idx) => {
+                const displayLetter = ['a', 'b', 'c', 'd'][idx];
+                const isSelected = chosen === letter;
+                const isCorrect = qObj.ans === letter;
+                let cls = 'border-slate-200 dark:border-slate-800 hover:border-indigo-400';
+
+                if (showFeedback) {
+                  if (isCorrect) {
+                    cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200';
+                  } else if (isSelected) {
+                    cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+                  }
+                } else if (isSelected) {
+                  cls = 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40';
+                }
+
+                return `
+                  <button onclick="selectAnswer('${qObj.id}', '${letter}')"
+                    class="option-card w-full text-start p-4 rounded-xl border-2 flex items-center gap-3.5 ${cls}">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-sm shrink-0 ltr-tech ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">
+                      ${displayLetter}
+                    </span>
+                    <span class="font-semibold text-sm sm:text-base ltr-tech flex-1">${qObj.opts[letter]}</span>
+                    ${showFeedback && isCorrect ? '<span class="text-emerald-600 font-extrabold">✓</span>' : ''}
+                    ${showFeedback && isSelected && !isCorrect ? '<span class="text-rose-600 font-extrabold">✕</span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${showFeedback ? `
+              <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
+                    ${isAr ? `الإجابة الصحيحة: (${qObj.ans}) ${qObj.opts[qObj.ans]}` : `Correct Answer: (${qObj.ans}) ${qObj.opts[qObj.ans]}`}
+                  </span>
+                </div>
+                <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                  ${qObj.exp}
+                </p>
+              </div>
+            ` : ''}
+          </article>
+
+          <!-- Navigation -->
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="prev-q"
+                ${state.currentIndex === 0 ? 'disabled' : ''}
+                class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm disabled:opacity-40 cursor-pointer">
+                ${isAr ? '→ السابق' : '← Prev'}
+              </button>
+              <button type="button" data-action="next-q"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-sm cursor-pointer">
+                ${state.currentIndex === total - 1
+                  ? (isAr ? 'إنهاء وتسليم ←' : 'Finish & Submit →')
+                  : (isAr ? 'التالي ←' : 'Next →')}
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="exit-quiz"
+                class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm cursor-pointer">
+                ${isAr ? 'خروج' : 'Exit'}
+              </button>
+              <button type="button" data-action="submit-quiz"
+                class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md cursor-pointer">
+                ${isAr ? 'إنهاء وعرض النتيجة' : 'Finish & Review'}
+              </button>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderSummary() {
+      const isAr = state.lang === 'ar';
+      const total = state.sessionQuestions.length;
+      let correct = 0;
+      state.sessionQuestions.forEach(({ qObj }) => {
+        if (state.answers[qObj.id] === qObj.ans) correct += 1;
+      });
+      const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+      return `
+        <main class="max-w-5xl mx-auto w-full px-4 py-6 sm:py-8 flex-1 space-y-6">
+          <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-4 shadow-sm">
+            <div class="text-sm font-bold text-indigo-600 dark:text-indigo-400">
+              ${isAr ? 'نتيجة الاختبار والمراجعة الكاملة' : 'Quiz Result & Full Review'}
+            </div>
+            <div class="text-4xl sm:text-5xl font-extrabold ltr-tech">${pct}%</div>
+            <div class="text-sm text-slate-600 dark:text-slate-300 ltr-tech">
+              ${correct} / ${total} • Time: ${formatTime(state.elapsedSeconds)}
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button onclick="startQuiz()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">
+                ${isAr ? 'إعادة المحاولة' : 'Retry'}
+              </button>
+              <button onclick="state.view='home'; render();" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm">
+                ${isAr ? 'اختيار فصل آخر' : 'Choose Chapter'}
+              </button>
+            </div>
+          </section>
+
+          <section class="space-y-4">
+            ${state.sessionQuestions.map(({ qObj }, idx) => {
+              const chosen = state.answers[qObj.id];
+              const isRight = chosen === qObj.ans;
+              return `
+                <article class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${isRight ? 'border-emerald-500/50' : 'border-rose-500/60'} p-5 space-y-3">
+                  <div class="flex items-center justify-between text-xs font-extrabold">
+                    <span class="ltr-tech">Q${idx + 1} • CH ${String(qObj.ch).padStart(2, '0')} Q${qObj.qNum}</span>
+                    <span class="${isRight ? 'text-emerald-600' : 'text-rose-600'}">
+                      ${isRight ? (isAr ? '✓ صحيح' : '✓ Correct') : (isAr ? '✕ خطأ' : '✕ Incorrect')}
+                    </span>
+                  </div>
+                  <div class="font-bold ltr-tech">${qObj.q}</div>
+                  <div class="text-xs sm:text-sm space-y-1">
+                    <div class="text-emerald-600 dark:text-emerald-400 font-bold ltr-tech">
+                      Correct: (${qObj.ans}) ${qObj.opts[qObj.ans]}
+                    </div>
+                    ${!isRight ? `
+                      <div class="text-rose-600 dark:text-rose-400 font-bold ltr-tech">
+                        Your answer: ${chosen ? `(${chosen}) ${qObj.opts[chosen]}` : 'Unanswered'}
+                      </div>
+                    ` : ''}
+                  </div>
+                  <p class="text-sm rounded-xl bg-slate-100 dark:bg-slate-800 p-3.5 leading-relaxed">
+                    ${qObj.exp}
+                  </p>
+                </article>
+              `;
+            }).join('')}
+          </section>
+        </main>
+      `;
+    }
+
+    function render() {
+      applyThemeAndDir();
+      const root = document.getElementById('app');
+      let bodyHtml = '';
+      if (state.view === 'home') bodyHtml = renderHome();
+      else if (state.view === 'quiz') bodyHtml = renderQuiz();
+      else bodyHtml = renderSummary();
+
+      const toastHtml = state.toast
+        ? `<div class="fixed bottom-5 start-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-sm font-bold shadow-2xl">${state.toast}</div>`
+        : '';
+
+      root.innerHTML = `
+        ${renderHeader()}
+        ${bodyHtml}
+        <footer class="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+          CF312 Data Visualization & Analytics • 12 Chapters • 96 Questions
+        </footer>
+        ${toastHtml}
+      `;
+    }
+
+    // Delegated click handler so navigation buttons never lose bindings after re-renders.
+    function bindGlobalEvents() {
+      const appEl = document.getElementById('app');
+      if (!appEl || appEl.dataset.bound === '1') return;
+      appEl.dataset.bound = '1';
+
+      appEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn || btn.disabled) return;
+        const action = btn.dataset.action;
+
+        if (action === 'next-q') {
+          e.preventDefault();
+          goNextQuestion();
+        } else if (action === 'prev-q') {
+          e.preventDefault();
+          goPrevQuestion();
+        } else if (action === 'exit-quiz') {
+          e.preventDefault();
+          stopTimer();
+          state.view = 'home';
+          render();
+        } else if (action === 'submit-quiz') {
+          e.preventDefault();
+          submitQuiz();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (state.view !== 'quiz' || state.submitted) return;
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        const isRtl = state.lang === 'ar';
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          if (isRtl) goPrevQuestion();
+          else goNextQuestion();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          if (isRtl) goNextQuestion();
+          else goPrevQuestion();
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        bindGlobalEvents();
+        render();
+      });
+    } else {
+      bindGlobalEvents();
+      render();
+    }
+  </script>
+</body>
+</html>
